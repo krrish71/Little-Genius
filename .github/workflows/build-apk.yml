@@ -18,7 +18,33 @@ jobs:
       - name: Extract Android Project
         run: |
           unzip -o Little_Genius_Android_Project.zip -d project
+      - name: Fix Java Kotlin Compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
 
+          p = Path("project/app/build.gradle")
+          s = p.read_text()
+
+          block = """compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+          }"""
+
+          pattern = r'compileOptions\s*\{[^{}]*\}'
+
+          if re.search(pattern, s, re.S):
+              s = re.sub(pattern, block, s, count=1, flags=re.S)
+          else:
+              s = re.sub(
+                  r'(android\s*\{)',
+                  lambda m: m.group(1) + '\n    ' + block,
+                  s, count=1
+              )
+
+          p.write_text(s)
+          PY
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
